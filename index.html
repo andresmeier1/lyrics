@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buscador de Letras</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 960px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      color: #1f2937;
+      background: #f9fafb;
+    }
+    h1 { margin-top: 0; }
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    input {
+      flex: 1 1 200px;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+    button[type="submit"] {
+      padding: 0.6rem 1.25rem;
+      border: none;
+      border-radius: 6px;
+      background: #111827;
+      color: #ffffff;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button[type="submit"]:hover { background: #374151; }
+    .status {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin-bottom: 1rem;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    .layout.is-empty {
+      grid-template-columns: 1fr;
+    }
+    .layout.is-empty .results-section {
+      display: none;
+    }
+    @media (max-width: 720px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .results {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+    .result-btn {
+      width: 100%;
+      text-align: left;
+      padding: 0.75rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      background: #ffffff;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .result-btn:hover { border-color: #9ca3af; }
+    .result-btn.active {
+      border-color: #111827;
+      background: #f3f4f6;
+    }
+    .result-track { font-weight: 600; display: block; }
+    .result-meta { font-size: 0.85rem; color: #6b7280; display: block; margin-top: 0.2rem; }
+    .lyrics-panel {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 1.5rem;
+      min-height: 240px;
+    }
+    .lyrics-panel h2 { margin: 0 0 0.25rem; }
+    .lyrics-meta { font-size: 0.9rem; color: #6b7280; margin: 0 0 1.25rem; }
+    pre {
+      white-space: pre-wrap;
+      font-family: inherit;
+      line-height: 1.65;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Buscador de Letras</h1>
+
+    <form id="search-form" aria-label="Buscar por artista o canción">
+      <input id="artist" type="search" placeholder="Artista (ej. Ramones)" />
+      <input id="track" type="search" placeholder="Canción (ej. Poison Heart)" />
+      <button type="submit">Buscar</button>
+    </form>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <div id="layout" class="layout">
+      <section class="results-section" aria-label="Resultados de búsqueda">
+        <ul id="results" class="results"></ul>
+      </section>
+
+      <article class="lyrics-panel" aria-label="Letra">
+        <h2 id="song-title">Selecciona una canción</h2>
+        <p id="song-meta" class="lyrics-meta"></p>
+        <pre id="lyrics"></pre>
+      </article>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById("search-form");
+    const artistInput = document.getElementById("artist");
+    const trackInput = document.getElementById("track");
+    const statusEl = document.getElementById("status");
+    const layoutEl = document.getElementById("layout");
+    const resultsEl = document.getElementById("results");
+    const titleEl = document.getElementById("song-title");
+    const metaEl = document.getElementById("song-meta");
+    const lyricsEl = document.getElementById("lyrics");
+
+    let activeController = null;
+
+    function formatDuration(seconds) {
+      if (typeof seconds !== "number" || Number.isNaN(seconds)) return "";
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60).toString().padStart(2, "0");
+      return `${mins}:${secs}`;
+    }
+
+    function showTrack(track, activeButton) {
+      for (const btn of resultsEl.querySelectorAll(".result-btn")) {
+        btn.classList.remove("active");
+      }
+      if (activeButton) {
+        activeButton.classList.add("active");
+      }
+
+      titleEl.textContent = `${track.trackName || track.name} — ${track.artistName}`;
+      const details = [track.albumName, formatDuration(track.duration)].filter(Boolean);
+      metaEl.textContent = details.join(" • ");
+
+      if (track.instrumental) {
+        lyricsEl.textContent = "[Pista instrumental]";
+      } else {
+        lyricsEl.textContent = track.plainLyrics || "No hay letra disponible para esta canción.";
+      }
+    }
+
+    function renderResults(tracks) {
+      resultsEl.innerHTML = "";
+      layoutEl.classList.toggle("is-empty", !tracks.length);
+
+      if (!tracks.length) {
+        titleEl.textContent = "Sin resultados";
+        metaEl.textContent = "";
+        lyricsEl.textContent = "Intenta con otro artista o título de canción.";
+        return;
+      }
+
+      tracks.forEach((track, index) => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "result-btn";
+
+        const trackSpan = document.createElement("span");
+        trackSpan.className = "result-track";
+        trackSpan.textContent = track.trackName || track.name;
+
+        const metaSpan = document.createElement("span");
+        metaSpan.className = "result-meta";
+        const metaParts = [track.artistName, track.albumName, formatDuration(track.duration)].filter(Boolean);
+        metaSpan.textContent = metaParts.join(" • ");
+
+        btn.append(trackSpan, metaSpan);
+        btn.addEventListener("click", () => showTrack(track, btn));
+        li.appendChild(btn);
+        resultsEl.appendChild(li);
+
+        if (index === 0) {
+          showTrack(track, btn);
+        }
+      });
+    }
+
+    async function searchLyrics(artist, track) {
+      if (!artist && !track) {
+        statusEl.textContent = "Ingresa un artista, una canción o ambos.";
+        return;
+      }
+
+      if (activeController) {
+        activeController.abort();
+      }
+      activeController = new AbortController();
+
+      const params = new URLSearchParams();
+      if (artist && track) {
+        params.set("artist_name", artist);
+        params.set("track_name", track);
+      } else if (track) {
+        params.set("track_name", track);
+      } else {
+        params.set("q", artist);
+      }
+
+      statusEl.textContent = "Buscando...";
+
+      try {
+        const response = await fetch(`https://lrclib.net/api/search?${params}`, {
+          signal: activeController.signal,
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        let data = await response.json();
+        if (artist && !track) {
+          const needle = artist.toLowerCase();
+          const byArtist = data.filter((item) =>
+            (item.artistName || "").toLowerCase().includes(needle)
+          );
+          if (byArtist.length) {
+            data = byArtist;
+          }
+        }
+
+        statusEl.textContent = `${data.length} resultado${data.length === 1 ? "" : "s"} encontrado${data.length === 1 ? "" : "s"}.`;
+        renderResults(data);
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        statusEl.textContent = "Error al buscar. Intenta nuevamente.";
+        resultsEl.innerHTML = "";
+        layoutEl.classList.add("is-empty");
+        titleEl.textContent = "Error";
+        metaEl.textContent = "";
+        lyricsEl.textContent = "No se pudo conectar con el servicio de letras.";
+      }
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      searchLyrics(artistInput.value.trim(), trackInput.value.trim());
+    });
+
+    searchLyrics("Ramones", "Poison Heart");
+  </script>
+</body>
+</html>
