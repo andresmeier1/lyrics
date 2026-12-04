@@ -435,6 +435,11 @@
     .song-info {
       flex: 1 1 auto;
       min-width: 0;
+      min-height: 84px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.2rem;
     }
 
     .song-meta-row {
@@ -455,24 +460,27 @@
 
     .lyrics-panel h2 {
       margin: 0;
-      font-size: 1.4rem;
+      font-size: 1.55rem;
+      font-weight: 700;
       letter-spacing: -0.025em;
-      line-height: 1.2;
+      line-height: 1.12;
+      color: #ffffff;
     }
 
     .song-artist {
-      margin: 0.25rem 0 0;
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: #f87171;
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      color: #d4d4d8;
     }
 
     .lyrics-meta {
-      font-size: 0.82rem;
-      color: #71717a;
-      margin: 0.18rem 0 0;
+      font-size: 0.85rem;
+      color: #8b8b96;
+      margin: 0;
+      line-height: 1.2;
     }
 
     .lyrics {
@@ -530,9 +538,11 @@
 
     @media (max-width: 520px) {
       .song-header { gap: 0.9rem; }
-      .album-cover { width: 64px; height: 64px; }
-      .lyrics-panel h2 { font-size: 1.18rem; }
-      .song-artist { font-size: 0.72rem; }
+      .album-cover { width: 72px; height: 72px; }
+      .song-info { min-height: 72px; }
+      .lyrics-panel h2 { font-size: 1.32rem; }
+      .song-artist { font-size: 0.94rem; }
+      .lyrics-meta { font-size: 0.8rem; }
     }
   </style>
 </head>
