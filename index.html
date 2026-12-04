@@ -449,6 +449,7 @@
       padding: 1.5rem 1.75rem;
       height: calc(100dvh - 2rem);
       min-height: 420px;
+      scroll-margin-top: 0.75rem;
       display: flex;
       flex-direction: column;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
@@ -612,7 +613,7 @@
         </section>
       </aside>
 
-      <article class="lyrics-panel" aria-label="Letra">
+      <article id="lyrics-panel" class="lyrics-panel" aria-label="Letra">
         <div class="song-header">
           <img id="album-cover" class="album-cover" alt="Portada del álbum" hidden />
           <div>
@@ -641,6 +642,7 @@
     const titleEl = document.getElementById("song-title");
     const metaEl = document.getElementById("song-meta");
     const coverEl = document.getElementById("album-cover");
+    const lyricsPanelEl = document.getElementById("lyrics-panel");
     const lyricsEl = document.getElementById("lyrics");
     const ytForm = document.getElementById("yt-form");
     const ytInput = document.getElementById("yt-url");
@@ -825,6 +827,12 @@
       autoLoadTrackVideo(track, autoplay);
     }
 
+    function scrollToLyricsOnCompactView() {
+      if (window.matchMedia("(max-width: 900px)").matches) {
+        lyricsPanelEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
     function clearPlaylistState() {
       clearTimeout(playlistSkipTimer);
       playlistSkipTimer = null;
@@ -878,7 +886,10 @@
         metaSpan.textContent = metaParts.join(" • ");
 
         btn.append(trackSpan, metaSpan);
-        btn.addEventListener("click", () => showTrack(track, btn, { autoplay: true }));
+        btn.addEventListener("click", () => {
+          showTrack(track, btn, { autoplay: true });
+          scrollToLyricsOnCompactView();
+        });
         li.appendChild(btn);
         resultsEl.appendChild(li);
 
@@ -1758,6 +1769,7 @@
         btn.addEventListener("click", () => {
           consecutivePlaylistErrors = 0;
           playPlaylistIndex(index, { autoplay: true });
+          scrollToLyricsOnCompactView();
         });
         li.appendChild(btn);
         resultsEl.appendChild(li);
