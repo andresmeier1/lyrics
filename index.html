@@ -1541,6 +1541,95 @@
       };
     }
 
+    function parseIsoDuration(iso) {
+      const match = (iso || "").match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+      if (!match) return null;
+      return Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0);
+    }
+
+    function extractTopicAlbum(description) {
+      if (!description || !/^Provided to YouTube by\b/i.test(description.trim())) {
+        return "";
+      }
+      const blocks = description
+        .split(/\r?\n\s*\r?\n/)
+        .map((block) => block.trim())
+        .filter(Boolean);
+      const candidate = blocks[2] || "";
+      if (!candidate || /^[℗©]/.test(candidate) || /^Released on:/i.test(candidate)) {
+        return "";
+      }
+      return candidate.split(/\r?\n/)[0].trim();
+    }
+
+    function pickBestLyricsMatch(results, item) {
+      const variantPattern = /\b(live|en vivo|unplugged|acoustic|acústico|demo|remix|karaoke|tribute|bootleg|concert|in concert|session|bbc|radio)\b/i;
+      const wantsVariant = variantPattern.test(item.rawTitle || "");
+      const targetArtist = (item.artist || "").toLowerCase().trim();
+      const targetTrack = (item.track || "").toLowerCase().trim();
+      const targetAlbum = (item.album || "").toLowerCase().trim();
+      const targetDuration = typeof item.duration === "number" ? item.duration : null;
+
+      let best = null;
+      let bestScore = -Infinity;
+
+      for (const entry of results) {
+        let score = 0;
+
+        if (entry.syncedLyrics) {
+          score += 40;
+        } else if (entry.plainLyrics) {
+          score += 15;
+        } else if (entry.instrumental) {
+          score -= 50;
+        } else {
+          score -= 100;
+        }
+
+        const entryArtist = (entry.artistName || "").toLowerCase().trim();
+        const entryTrack = (entry.trackName || entry.name || "").toLowerCase().trim();
+        const entryAlbum = (entry.albumName || "").toLowerCase().trim();
+
+        if (targetArtist && entryArtist === targetArtist) score += 20;
+        if (targetTrack && entryTrack === targetTrack) score += 20;
+
+        const isVariant = variantPattern.test(`${entryTrack} ${entryAlbum}`);
+        if (!wantsVariant && isVariant) {
+          score -= 60;
+        } else if (wantsVariant && isVariant) {
+          score += 35;
+        }
+
+        if (targetAlbum && entryAlbum) {
+          if (entryAlbum === targetAlbum) {
+            score += 65;
+          } else if (entryAlbum.includes(targetAlbum) || targetAlbum.includes(entryAlbum)) {
+            score += 40;
+          }
+        }
+
+        if (targetDuration !== null && typeof entry.duration === "number" && !Number.isNaN(entry.duration)) {
+          const diff = Math.abs(entry.duration - targetDuration);
+          if (diff <= 2.5) {
+            score += 45;
+          } else if (diff <= 5.5) {
+            score += 30;
+          } else if (diff <= 10) {
+            score += 12;
+          } else if (diff > 20) {
+            score -= 25;
+          }
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = entry;
+        }
+      }
+
+      return best;
+    }
+
     async function fetchLyricsForPlaylistItem(item) {
       const requestId = ++playlistLyricsRequestId;
       playlistLyricsController?.abort();
@@ -1568,10 +1657,7 @@
           if (requestId !== playlistLyricsRequestId) return;
           if (!Array.isArray(results) || !results.length) continue;
 
-          match =
-            results.find((entry) => entry.syncedLyrics) ||
-            results.find((entry) => entry.plainLyrics) ||
-            results[0];
+          match = pickBestLyricsMatch(results, item);
           if (match) break;
         }
 
@@ -1631,7 +1717,7 @@
       updateSeekProgress(0, 0);
 
       loadAlbumCover(
-        { artistName: item.artist, trackName: item.track, albumName: "" },
+        { artistName: item.artist, trackName: item.track, albumName: item.album || "" },
         item.thumbnail
       );
       loadVideo(item.videoId, { autoplay });
@@ -1739,6 +1825,8 @@
               rawTitle,
               artist: parsed.artist,
               track: parsed.track,
+              album: extractTopicAlbum(snippet?.description || ""),
+              duration: null,
               channel,
               thumbnail,
             });
@@ -1746,6 +1834,33 @@
 
           pageToken = data.nextPageToken || "";
           if (!pageToken) break;
+        }
+
+        // Fetch exact video durations (1 unit per 50 videos) to match studio vs live versions
+        for (let start = 0; start < collected.length; start += 50) {
+          const batch = collected.slice(start, start + 50);
+          const vParams = new URLSearchParams({
+            part: "contentDetails",
+            id: batch.map((item) => item.videoId).join(","),
+            key: YOUTUBE_API_KEY,
+          });
+          try {
+            const vRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?${vParams}`, {
+              signal: activeController.signal,
+            });
+            if (!vRes.ok) continue;
+            const vData = await vRes.json();
+            const durationMap = new Map();
+            for (const v of Array.isArray(vData.items) ? vData.items : []) {
+              durationMap.set(v.id, parseIsoDuration(v?.contentDetails?.duration));
+            }
+            for (const item of batch) {
+              const dur = durationMap.get(item.videoId);
+              if (typeof dur === "number") item.duration = dur;
+            }
+          } catch (err) {
+            if (err.name === "AbortError") throw err;
+          }
         }
 
         statusEl.textContent = `${collected.length} canción${collected.length === 1 ? "" : "es"} cargada${collected.length === 1 ? "" : "s"} desde la playlist.`;
