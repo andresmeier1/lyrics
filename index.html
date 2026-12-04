@@ -20,6 +20,7 @@
     }
 
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
 
     html { color-scheme: dark; }
 
@@ -34,6 +35,35 @@
         radial-gradient(circle at 10% 100%, rgba(239, 68, 68, 0.06), transparent 40%),
         var(--bg);
       min-height: 100vh;
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      gap: 0.35rem;
+      padding: 0.3rem;
+      margin-bottom: 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .mode-tab {
+      padding: 0.45rem 0.95rem;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .mode-tab:hover { color: var(--text); }
+
+    .mode-tab.active {
+      background: var(--accent);
+      color: #ffffff;
     }
 
     form {
@@ -173,6 +203,19 @@
 
     .icon-btn:hover:not(:disabled) { background: var(--accent-hover); }
     .icon-btn:active:not(:disabled) { transform: scale(0.95); }
+
+    .icon-btn.secondary {
+      width: 34px;
+      height: 34px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+
+    .icon-btn.secondary:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-strong);
+    }
 
     .icon-btn:disabled,
     .ghost-btn:disabled {
@@ -497,10 +540,20 @@
 </head>
 <body>
   <main>
+    <div class="mode-tabs" role="tablist" aria-label="Modo de búsqueda">
+      <button id="tab-search" class="mode-tab active" type="button" role="tab" aria-selected="true">Buscar canción</button>
+      <button id="tab-playlist" class="mode-tab" type="button" role="tab" aria-selected="false">Playlist de YouTube</button>
+    </div>
+
     <form id="search-form" aria-label="Buscar por artista o canción">
       <input id="artist" type="search" placeholder="Artista (ej. Ramones)" />
       <input id="track" type="search" placeholder="Canción (ej. Poison Heart)" />
       <button type="submit">Buscar</button>
+    </form>
+
+    <form id="playlist-form" aria-label="Cargar playlist de YouTube" hidden>
+      <input id="playlist-url" type="url" inputmode="url" autocomplete="off" placeholder="Pega el enlace de una playlist pública de YouTube (list=...)" />
+      <button type="submit">Cargar playlist</button>
     </form>
 
     <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -516,7 +569,9 @@
             <p id="player-message" class="player-message" role="status" aria-live="polite" hidden></p>
 
             <div class="player-controls">
+              <button id="prev-btn" class="icon-btn secondary" type="button" aria-label="Canción anterior" title="Anterior" hidden disabled></button>
               <button id="play-btn" class="icon-btn" type="button" aria-label="Reproducir" disabled></button>
+              <button id="next-btn" class="icon-btn secondary" type="button" aria-label="Siguiente canción" title="Siguiente" hidden disabled></button>
               <span id="current-time" class="time">0:00</span>
               <input id="seek-bar" type="range" min="0" max="0" step="0.1" value="0" aria-label="Barra de tiempo" disabled />
               <span id="total-time" class="time">0:00</span>
@@ -543,7 +598,7 @@
         </section>
 
         <section class="results-section" aria-label="Resultados de búsqueda">
-          <p class="results-heading">Resultados</p>
+          <p id="results-heading" class="results-heading">Resultados</p>
           <ul id="results" class="results"></ul>
         </section>
       </aside>
@@ -564,10 +619,15 @@
 
   <script>
     const form = document.getElementById("search-form");
+    const playlistForm = document.getElementById("playlist-form");
+    const playlistInput = document.getElementById("playlist-url");
+    const tabSearchBtn = document.getElementById("tab-search");
+    const tabPlaylistBtn = document.getElementById("tab-playlist");
     const artistInput = document.getElementById("artist");
     const trackInput = document.getElementById("track");
     const statusEl = document.getElementById("status");
     const layoutEl = document.getElementById("layout");
+    const resultsHeadingEl = document.getElementById("results-heading");
     const resultsEl = document.getElementById("results");
     const titleEl = document.getElementById("song-title");
     const metaEl = document.getElementById("song-meta");
@@ -578,7 +638,9 @@
     const ytSearchLink = document.getElementById("yt-search-link");
     const playerFrameEl = document.getElementById("player-frame");
     const playerMessageEl = document.getElementById("player-message");
+    const prevBtn = document.getElementById("prev-btn");
     const playBtn = document.getElementById("play-btn");
+    const nextBtn = document.getElementById("next-btn");
     const seekBar = document.getElementById("seek-bar");
     const currentTimeEl = document.getElementById("current-time");
     const totalTimeEl = document.getElementById("total-time");
@@ -588,6 +650,8 @@
 
     const PLAY_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
     const PAUSE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor"/></svg>';
+    const PREV_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" fill="currentColor"/></svg>';
+    const NEXT_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" fill="currentColor"/></svg>';
     const OFFSET_STEP = 0.5;
     const YOUTUBE_API_KEY = "AIzaSyAWX4hGq_J7Cijv0eG8Uq-uqKC9x4PPOjg";
     const YT_CACHE_STORAGE_KEY = "lyrics_yt_cache_v1";
@@ -601,6 +665,12 @@
     let currentCacheKey = null;
     let ytSearchRequestId = 0;
     let ytSearchController = null;
+    let playlistItems = [];
+    let playlistIndex = -1;
+    let playlistSkipTimer = null;
+    let consecutivePlaylistErrors = 0;
+    let playlistLyricsRequestId = 0;
+    let playlistLyricsController = null;
     const ytMemoryCache = new Map();
     let ytApiPromise = null;
     let syncTimer = null;
@@ -610,6 +680,8 @@
     let activeLineIndex = -1;
 
     playBtn.innerHTML = PLAY_ICON;
+    prevBtn.innerHTML = PREV_ICON;
+    nextBtn.innerHTML = NEXT_ICON;
 
     let activeController = null;
     let coverRequestId = 0;
@@ -655,10 +727,16 @@
       });
     }
 
-    async function loadAlbumCover(track) {
+    async function loadAlbumCover(track, fallbackUrl = null) {
       const requestId = ++coverRequestId;
-      coverEl.hidden = true;
-      coverEl.removeAttribute("src");
+      if (fallbackUrl) {
+        coverEl.src = fallbackUrl;
+        coverEl.alt = `Portada de ${track.trackName || track.name || "canción"}`;
+        coverEl.hidden = false;
+      } else {
+        coverEl.hidden = true;
+        coverEl.removeAttribute("src");
+      }
 
       const artist = track.artistName || "";
       const album = track.albumName || "";
@@ -707,7 +785,7 @@
           coverEl.hidden = false;
         }
       } catch {
-        // Keep cover hidden if artwork lookup fails
+        // Keep fallback or hidden if artwork lookup fails
       }
     }
 
@@ -736,7 +814,28 @@
       autoLoadTrackVideo(track, autoplay);
     }
 
+    function clearPlaylistState() {
+      clearTimeout(playlistSkipTimer);
+      playlistSkipTimer = null;
+      playlistItems = [];
+      playlistIndex = -1;
+      consecutivePlaylistErrors = 0;
+      playlistLyricsRequestId++;
+      playlistLyricsController?.abort();
+      resultsHeadingEl.textContent = "Resultados";
+      updatePlaylistNavButtons();
+    }
+
+    function updatePlaylistNavButtons() {
+      const active = playlistItems.length > 0;
+      prevBtn.hidden = !active;
+      nextBtn.hidden = !active;
+      prevBtn.disabled = !active || playlistIndex <= 0;
+      nextBtn.disabled = !active || playlistIndex >= playlistItems.length - 1;
+    }
+
     function renderResults(tracks, { autoplayFirst = false } = {}) {
+      clearPlaylistState();
       resultsEl.innerHTML = "";
       layoutEl.classList.toggle("is-empty", !tracks.length);
 
@@ -1200,10 +1299,36 @@
       const playing = event.data === YT.PlayerState.PLAYING;
       playBtn.innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
       playBtn.setAttribute("aria-label", playing ? "Pausar" : "Reproducir");
-      if (playing) setPlayerMessage("");
+      if (playing) {
+        consecutivePlaylistErrors = 0;
+        setPlayerMessage("");
+      }
+
+      if (
+        event.data === YT.PlayerState.ENDED &&
+        playlistItems.length > 0 &&
+        playlistIndex + 1 < playlistItems.length
+      ) {
+        playPlaylistIndex(playlistIndex + 1, { autoplay: true });
+      }
     }
 
     function handlePlayerError(event) {
+      if (
+        playlistItems.length > 0 &&
+        (event.data === 100 || event.data === 101 || event.data === 150)
+      ) {
+        consecutivePlaylistErrors += 1;
+        if (playlistIndex + 1 < playlistItems.length && consecutivePlaylistErrors < 5) {
+          setPlayerMessage("Este video no permite reproducción externa; pasando al siguiente tema...", true);
+          clearTimeout(playlistSkipTimer);
+          playlistSkipTimer = setTimeout(() => {
+            playPlaylistIndex(playlistIndex + 1, { autoplay: true });
+          }, 1200);
+          return;
+        }
+      }
+
       if (
         (event.data === 100 || event.data === 101 || event.data === 150) &&
         currentCandidateIndex + 1 < currentCandidates.length
@@ -1269,17 +1394,327 @@
 
     ytForm.addEventListener("submit", (event) => {
       event.preventDefault();
+      const playlistId = extractPlaylistId(ytInput.value);
+      if (playlistId && !extractVideoId(ytInput.value)) {
+        setSearchMode("playlist");
+        playlistInput.value = ytInput.value.trim();
+        loadYouTubePlaylist(playlistId);
+        return;
+      }
       const videoId = extractVideoId(ytInput.value);
       if (!videoId) {
         setPlayerMessage("Pega un enlace válido de YouTube.", true);
         return;
       }
+      clearTimeout(playlistSkipTimer);
       ytSearchRequestId++;
       ytSearchController?.abort();
       currentCacheKey = null;
       currentCandidates = [videoId];
       currentCandidateIndex = 0;
       loadVideo(videoId, { autoplay: true });
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (playlistIndex > 0) {
+        consecutivePlaylistErrors = 0;
+        playPlaylistIndex(playlistIndex - 1, { autoplay: true });
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (playlistIndex + 1 < playlistItems.length) {
+        consecutivePlaylistErrors = 0;
+        playPlaylistIndex(playlistIndex + 1, { autoplay: true });
+      }
+    });
+
+    // ---------- YouTube playlist ----------
+
+    function setSearchMode(mode) {
+      const isPlaylist = mode === "playlist";
+      tabSearchBtn.classList.toggle("active", !isPlaylist);
+      tabSearchBtn.setAttribute("aria-selected", String(!isPlaylist));
+      tabPlaylistBtn.classList.toggle("active", isPlaylist);
+      tabPlaylistBtn.setAttribute("aria-selected", String(isPlaylist));
+      form.hidden = isPlaylist;
+      playlistForm.hidden = !isPlaylist;
+    }
+
+    function extractPlaylistId(input) {
+      const value = input.trim();
+      if (/^(?:PL|OLAK5uy_|UU|LL|FL|RD)[\w-]{10,}$/.test(value)) {
+        return value;
+      }
+      try {
+        const url = new URL(value);
+        const list = url.searchParams.get("list");
+        if (list && /^[\w-]{10,}$/.test(list)) {
+          return list;
+        }
+      } catch {
+        // Not a URL
+      }
+      return null;
+    }
+
+    function cleanMusicText(text) {
+      return text
+        .replace(/[\(\[][^\)\]]*(?:official|video|audio|lyric|lyrics|hd|4k|hq|remaster|visualizer|visualiser|explicit|clean|live|version|mv|topic|clip|session|full album)[^\)\]]*[\)\]]/gi, "")
+        .replace(/\|.*$/, "")
+        .replace(/\b(?:official\s+(?:music\s+)?(?:video|audio|lyric\s+video))\b/gi, "")
+        .replace(/\s+(?:ft\.?|feat\.?|featuring)\s+.+$/i, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    }
+
+    function parseYouTubeTrackInfo(rawTitle, channelTitle) {
+      const cleanedTitle = cleanMusicText(rawTitle || "");
+      const cleanedChannel = (channelTitle || "")
+        .replace(/\s*-\s*Topic$/i, "")
+        .replace(/VEVO$/i, "")
+        .replace(/\s+Official$/i, "")
+        .trim();
+
+      const sepMatch = cleanedTitle.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+      if (sepMatch) {
+        return {
+          artist: cleanMusicText(sepMatch[1]) || cleanedChannel,
+          track: cleanMusicText(sepMatch[2]) || cleanedTitle,
+        };
+      }
+
+      return {
+        artist: cleanedChannel,
+        track: cleanedTitle || rawTitle || "",
+      };
+    }
+
+    async function fetchLyricsForPlaylistItem(item) {
+      const requestId = ++playlistLyricsRequestId;
+      playlistLyricsController?.abort();
+      playlistLyricsController = new AbortController();
+
+      setLyricsMessage("Buscando letra...");
+
+      const queries = [];
+      if (item.artist && item.track) {
+        queries.push(new URLSearchParams({ artist_name: item.artist, track_name: item.track }));
+        queries.push(new URLSearchParams({ q: `${item.artist} ${item.track}` }));
+      }
+      if (item.track) {
+        queries.push(new URLSearchParams({ q: item.track }));
+      }
+
+      try {
+        let match = null;
+        for (const params of queries) {
+          const response = await fetch(`https://lrclib.net/api/search?${params}`, {
+            signal: playlistLyricsController.signal,
+          });
+          if (!response.ok) continue;
+          const results = await response.json();
+          if (requestId !== playlistLyricsRequestId) return;
+          if (!Array.isArray(results) || !results.length) continue;
+
+          match =
+            results.find((entry) => entry.syncedLyrics) ||
+            results.find((entry) => entry.plainLyrics) ||
+            results[0];
+          if (match) break;
+        }
+
+        if (requestId !== playlistLyricsRequestId) return;
+
+        if (!match) {
+          setLyricsMessage("No se encontró letra para esta canción en LRCLIB.");
+          return;
+        }
+
+        const details = [match.albumName, formatDuration(match.duration)].filter(Boolean);
+        if (details.length) {
+          metaEl.textContent = details.join(" • ");
+        }
+        renderLyrics(match);
+        loadAlbumCover(match, item.thumbnail);
+      } catch (error) {
+        if (error.name === "AbortError" || requestId !== playlistLyricsRequestId) return;
+        setLyricsMessage("No se pudo conectar con el servicio de letras.");
+      }
+    }
+
+    function playPlaylistIndex(index, { autoplay = true } = {}) {
+      if (index < 0 || index >= playlistItems.length) return;
+
+      clearTimeout(playlistSkipTimer);
+      playlistSkipTimer = null;
+      ytSearchRequestId++;
+      ytSearchController?.abort();
+
+      playlistIndex = index;
+      updatePlaylistNavButtons();
+
+      const item = playlistItems[index];
+      const buttons = resultsEl.querySelectorAll(".result-btn");
+      buttons.forEach((btn, idx) => {
+        const isCurrent = idx === index;
+        btn.classList.toggle("active", isCurrent);
+        if (isCurrent) {
+          btn.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+      });
+
+      titleEl.textContent = item.artist ? `${item.track} — ${item.artist}` : item.rawTitle;
+      metaEl.textContent = `Tema ${index + 1} de ${playlistItems.length}`;
+      ytSearchLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(item.videoId)}`;
+
+      currentCacheKey = null;
+      currentCandidates = [item.videoId];
+      currentCandidateIndex = 0;
+
+      currentTimeEl.textContent = "0:00";
+      totalTimeEl.textContent = "0:00";
+      seekBar.value = 0;
+      seekBar.max = 0;
+      updateSeekProgress(0, 0);
+
+      loadAlbumCover(
+        { artistName: item.artist, trackName: item.track, albumName: "" },
+        item.thumbnail
+      );
+      loadVideo(item.videoId, { autoplay });
+      fetchLyricsForPlaylistItem(item);
+    }
+
+    function renderPlaylist(items) {
+      resultsEl.innerHTML = "";
+      playlistItems = items;
+      playlistIndex = -1;
+      consecutivePlaylistErrors = 0;
+      layoutEl.classList.toggle("is-empty", !items.length);
+      resultsHeadingEl.textContent = `Playlist (${items.length})`;
+
+      if (!items.length) {
+        updatePlaylistNavButtons();
+        titleEl.textContent = "Playlist vacía";
+        metaEl.textContent = "";
+        setLyricsMessage("No se encontraron videos públicos en esta playlist.");
+        return;
+      }
+
+      items.forEach((item, index) => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "result-btn";
+
+        const trackSpan = document.createElement("span");
+        trackSpan.className = "result-track";
+        trackSpan.textContent = `${index + 1}. ${item.track || item.rawTitle}`;
+
+        const metaSpan = document.createElement("span");
+        metaSpan.className = "result-meta";
+        metaSpan.textContent = item.artist || item.channel || "YouTube";
+
+        btn.append(trackSpan, metaSpan);
+        btn.addEventListener("click", () => {
+          consecutivePlaylistErrors = 0;
+          playPlaylistIndex(index, { autoplay: true });
+        });
+        li.appendChild(btn);
+        resultsEl.appendChild(li);
+      });
+
+      playPlaylistIndex(0, { autoplay: true });
+    }
+
+    async function loadYouTubePlaylist(playlistId) {
+      if (activeController) activeController.abort();
+      activeController = new AbortController();
+
+      clearPlaylistState();
+      statusEl.textContent = "Cargando playlist de YouTube...";
+
+      const collected = [];
+      let pageToken = "";
+
+      try {
+        for (let page = 0; page < 4; page++) {
+          const params = new URLSearchParams({
+            part: "snippet",
+            maxResults: "50",
+            playlistId,
+            key: YOUTUBE_API_KEY,
+          });
+          if (pageToken) params.set("pageToken", pageToken);
+
+          const response = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?${params}`, {
+            signal: activeController.signal,
+          });
+
+          if (!response.ok) {
+            const errData = await response.json().catch(() => null);
+            const reason = errData?.error?.errors?.[0]?.reason || "";
+            if (response.status === 404 || reason === "playlistNotFound") {
+              statusEl.textContent = "No se pudo leer esa playlist: asegúrate de que sea pública o no listada (los Mix automáticos RD... de YouTube no están disponibles por API).";
+            } else if (response.status === 403 && location.hostname !== "andresmeier1.github.io") {
+              statusEl.textContent = "Tu API key está restringida a andresmeier1.github.io. Pruébala en GitHub Pages.";
+            } else {
+              statusEl.textContent = "No se pudo cargar la playlist de YouTube.";
+            }
+            return;
+          }
+
+          const data = await response.json();
+          const items = Array.isArray(data.items) ? data.items : [];
+          for (const entry of items) {
+            const snippet = entry?.snippet;
+            const videoId = snippet?.resourceId?.videoId;
+            const rawTitle = snippet?.title || "";
+            if (!videoId || rawTitle === "Deleted video" || rawTitle === "Private video") {
+              continue;
+            }
+            const channel = snippet?.videoOwnerChannelTitle || snippet?.channelTitle || "";
+            const parsed = parseYouTubeTrackInfo(rawTitle, channel);
+            const thumbnail =
+              snippet?.thumbnails?.medium?.url ||
+              snippet?.thumbnails?.high?.url ||
+              snippet?.thumbnails?.default?.url ||
+              null;
+
+            collected.push({
+              videoId,
+              rawTitle,
+              artist: parsed.artist,
+              track: parsed.track,
+              channel,
+              thumbnail,
+            });
+          }
+
+          pageToken = data.nextPageToken || "";
+          if (!pageToken) break;
+        }
+
+        statusEl.textContent = `${collected.length} canción${collected.length === 1 ? "" : "es"} cargada${collected.length === 1 ? "" : "s"} desde la playlist.`;
+        renderPlaylist(collected);
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        statusEl.textContent = "Error al conectar con YouTube para cargar la playlist.";
+      }
+    }
+
+    tabSearchBtn.addEventListener("click", () => setSearchMode("search"));
+    tabPlaylistBtn.addEventListener("click", () => setSearchMode("playlist"));
+
+    playlistForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const playlistId = extractPlaylistId(playlistInput.value);
+      if (!playlistId) {
+        statusEl.textContent = "Pega un enlace válido de una playlist de YouTube (debe incluir list=...).";
+        return;
+      }
+      loadYouTubePlaylist(playlistId);
     });
 
     playBtn.addEventListener("click", () => {
