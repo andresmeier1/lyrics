@@ -388,6 +388,7 @@
     }
 
     .results {
+      position: relative;
       list-style: none;
       margin: 0;
       padding: 0 0.2rem 0 0;
@@ -445,17 +446,21 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 1.75rem 2rem;
-      min-height: 520px;
+      padding: 1.5rem 1.75rem;
+      height: calc(100dvh - 2rem);
+      min-height: 420px;
+      display: flex;
+      flex-direction: column;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
     }
 
     .song-header {
+      flex-shrink: 0;
       display: flex;
       align-items: center;
-      gap: 1.25rem;
-      padding-bottom: 1.25rem;
-      margin-bottom: 1.25rem;
+      gap: 1.15rem;
+      padding-bottom: 1.15rem;
+      margin-bottom: 1rem;
       border-bottom: 1px solid var(--border);
     }
 
@@ -485,21 +490,22 @@
 
     .lyrics {
       position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
       white-space: pre-wrap;
       font-size: 1.15rem;
       line-height: 1.85;
       color: #e4e4e7;
+      padding: 0.75rem 0.5rem 2.5rem 0;
+      scrollbar-width: thin;
+      scrollbar-color: #27272a transparent;
     }
 
     .lyrics.is-synced {
-      height: 60vh;
-      min-height: 380px;
-      overflow-y: auto;
       padding: 1.5rem 0.5rem 3.5rem 0;
-      scrollbar-width: thin;
-      scrollbar-color: #27272a transparent;
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 7%, #000 88%, transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, #000 7%, #000 88%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 90%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 90%, transparent 100%);
     }
 
     .lyric-line {
@@ -523,12 +529,15 @@
     }
 
     @media (max-width: 900px) {
-      body { padding: 1.15rem 1rem 2.5rem; }
+      body { padding: 1rem 0.85rem 1rem; }
       .layout { grid-template-columns: 1fr; }
       .results { max-height: 210px; }
-      .lyrics-panel { padding: 1.25rem; min-height: 340px; }
-      .lyrics { font-size: 1.05rem; }
-      .lyrics.is-synced { height: 52vh; min-height: 300px; }
+      .lyrics-panel {
+        padding: 1.25rem;
+        height: calc(100dvh - 1.5rem);
+        min-height: 360px;
+      }
+      .lyrics { font-size: 1.08rem; }
     }
 
     @media (max-width: 520px) {
@@ -659,6 +668,8 @@
     let player = null;
     let playerReady = false;
     let pendingVideoId = null;
+    let expectedVideoId = null;
+    let awaitingTrackStart = false;
     let currentAutoplay = false;
     let currentCandidates = [];
     let currentCandidateIndex = 0;
@@ -986,11 +997,29 @@
         syncedLines.push({ time: line.time, el });
       }
       lyricsEl.appendChild(fragment);
-      updateActiveLine();
+      lyricsEl.scrollTop = 0;
+      if (!awaitingTrackStart && isPlayerSyncedToExpectedVideo()) {
+        updateActiveLine();
+      }
+    }
+
+    function resetLyricsPosition() {
+      if (activeLineIndex >= 0) {
+        syncedLines[activeLineIndex]?.el.classList.remove("active");
+        activeLineIndex = -1;
+      }
+      lyricsEl.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function isPlayerSyncedToExpectedVideo() {
+      if (!playerReady) return false;
+      if (!expectedVideoId) return true;
+      const loadedId = player.getVideoData?.()?.video_id;
+      return !loadedId || loadedId === expectedVideoId;
     }
 
     function updateActiveLine() {
-      if (!syncedLines.length || !playerReady) return;
+      if (!syncedLines.length || awaitingTrackStart || !isPlayerSyncedToExpectedVideo()) return;
 
       const t = (player.getCurrentTime() || 0) + syncOffset;
       let index = -1;
@@ -1019,6 +1048,8 @@
           top: el.offsetTop - lyricsEl.clientHeight / 2 + el.offsetHeight / 2,
           behavior: "smooth",
         });
+      } else {
+        lyricsEl.scrollTo({ top: 0, behavior: "smooth" });
       }
     }
 
@@ -1218,6 +1249,9 @@
 
     async function loadVideo(videoId, { autoplay = true } = {}) {
       currentAutoplay = autoplay;
+      expectedVideoId = videoId;
+      awaitingTrackStart = true;
+      resetLyricsPosition();
       setPlayerMessage("Cargando reproductor...");
 
       try {
@@ -1281,13 +1315,18 @@
       if (pendingVideoId) {
         const nextId = pendingVideoId;
         pendingVideoId = null;
+        expectedVideoId = nextId;
+        awaitingTrackStart = true;
         if (currentAutoplay) {
           player.loadVideoById(nextId);
         } else {
           player.cueVideoById(nextId);
         }
-      } else if (currentAutoplay) {
-        player.playVideo();
+      } else {
+        awaitingTrackStart = false;
+        if (currentAutoplay) {
+          player.playVideo();
+        }
       }
 
       if (!syncTimer) {
@@ -1299,9 +1338,20 @@
       const playing = event.data === YT.PlayerState.PLAYING;
       playBtn.innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
       playBtn.setAttribute("aria-label", playing ? "Pausar" : "Reproducir");
+
+      if (
+        (playing || event.data === YT.PlayerState.CUED) &&
+        isPlayerSyncedToExpectedVideo()
+      ) {
+        awaitingTrackStart = false;
+      }
+
       if (playing) {
         consecutivePlaylistErrors = 0;
         setPlayerMessage("");
+        if ((player.getCurrentTime() || 0) < 2 && activeLineIndex < 0) {
+          lyricsEl.scrollTo({ top: 0, behavior: "smooth" });
+        }
       }
 
       if (
@@ -1361,7 +1411,7 @@
     }
 
     function tick() {
-      if (!playerReady) return;
+      if (!playerReady || awaitingTrackStart || !isPlayerSyncedToExpectedVideo()) return;
 
       const duration = player.getDuration() || 0;
       const current = player.getCurrentTime() || 0;
@@ -1382,6 +1432,7 @@
 
     function seekTo(seconds) {
       if (!playerReady) return;
+      awaitingTrackStart = false;
       player.seekTo(Math.max(0, seconds), true);
       tick();
     }
@@ -1560,7 +1611,8 @@
         const isCurrent = idx === index;
         btn.classList.toggle("active", isCurrent);
         if (isCurrent) {
-          btn.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          const top = btn.offsetTop - resultsEl.clientHeight / 2 + btn.offsetHeight / 2;
+          resultsEl.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
         }
       });
 
