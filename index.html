@@ -25,12 +25,13 @@
 
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      max-width: 1040px;
+      max-width: 1240px;
       margin: 0 auto;
-      padding: 2.5rem 1.25rem 4rem;
+      padding: 1.5rem 1.5rem 3rem;
       color: var(--text);
       background:
-        radial-gradient(circle at top right, rgba(239, 68, 68, 0.1), transparent 42%),
+        radial-gradient(circle at 85% 0%, rgba(239, 68, 68, 0.12), transparent 38%),
+        radial-gradient(circle at 10% 100%, rgba(239, 68, 68, 0.06), transparent 40%),
         var(--bg);
       min-height: 100vh;
     }
@@ -39,8 +40,8 @@
       display: flex;
       flex-wrap: wrap;
       gap: 0.65rem;
-      margin-bottom: 1rem;
-      padding: 0.75rem;
+      margin-bottom: 0.75rem;
+      padding: 0.65rem;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -48,7 +49,7 @@
 
     input {
       flex: 1 1 220px;
-      padding: 0.75rem 0.95rem;
+      padding: 0.7rem 0.95rem;
       border: 1px solid var(--border);
       border-radius: 10px;
       background: #0c0c0f;
@@ -66,7 +67,7 @@
     }
 
     button[type="submit"] {
-      padding: 0.75rem 1.5rem;
+      padding: 0.7rem 1.4rem;
       border: none;
       border-radius: 10px;
       background: var(--accent);
@@ -81,141 +82,48 @@
     button[type="submit"]:active { transform: scale(0.98); }
 
     .status {
-      font-size: 0.875rem;
+      font-size: 0.84rem;
       color: var(--text-secondary);
-      margin: 0 0 1.25rem 0.25rem;
-      min-height: 1.25rem;
+      margin: 0 0 1rem 0.25rem;
+      min-height: 1.2rem;
     }
 
     .layout {
       display: grid;
-      grid-template-columns: 320px 1fr;
+      grid-template-columns: 380px 1fr;
       gap: 1.5rem;
       align-items: start;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-width: 0;
     }
 
     .layout.is-empty {
       grid-template-columns: 1fr;
     }
 
-    .layout.is-empty .results-section {
+    .layout.is-empty .sidebar {
       display: none;
     }
 
-    @media (max-width: 760px) {
-      .layout { grid-template-columns: 1fr; }
-    }
-
-    .results {
-      list-style: none;
-      margin: 0;
-      padding: 0 0.25rem 0 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      max-height: 74vh;
-      overflow-y: auto;
-      scrollbar-width: thin;
-      scrollbar-color: #27272a transparent;
-    }
-
-    .result-btn {
-      width: 100%;
-      text-align: left;
-      padding: 0.85rem 1rem;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--surface);
-      color: var(--text);
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s, transform 0.12s;
-    }
-
-    .result-btn:hover {
-      border-color: var(--border-strong);
-      background: var(--surface-elevated);
-    }
-
-    .result-btn.active {
-      border-color: var(--accent);
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.14), var(--surface-elevated));
-    }
-
-    .result-track {
-      font-weight: 600;
-      font-size: 0.95rem;
-      display: block;
-    }
-
-    .result-meta {
-      font-size: 0.82rem;
-      color: var(--text-secondary);
-      display: block;
-      margin-top: 0.25rem;
-      line-height: 1.35;
-    }
-
-    .lyrics-panel {
+    .player-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 1.75rem;
-      min-height: 260px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    }
-
-    .song-header {
-      display: flex;
-      align-items: center;
-      gap: 1.25rem;
-      padding-bottom: 1.35rem;
-      margin-bottom: 1.5rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .album-cover {
-      width: 112px;
-      height: 112px;
-      border-radius: 12px;
-      object-fit: cover;
-      flex-shrink: 0;
-      background: var(--surface-elevated);
-      border: 1px solid var(--border-strong);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-    }
-
-    .lyrics-panel h2 {
-      margin: 0 0 0.35rem;
-      font-size: 1.35rem;
-      letter-spacing: -0.02em;
-    }
-
-    .lyrics-meta {
-      font-size: 0.9rem;
-      color: var(--text-secondary);
-      margin: 0;
-    }
-
-    .player-card {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      align-items: stretch;
-      margin-bottom: 1.5rem;
-      padding: 1rem;
-      background: #0c0c0f;
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
     }
 
     .player-frame {
-      width: min(356px, 100%);
+      width: 100%;
       aspect-ratio: 16 / 9;
       min-height: 200px;
-      flex-shrink: 0;
-      border-radius: 10px;
-      overflow: hidden;
       background: #000000;
+      border-bottom: 1px solid var(--border);
     }
 
     .player-frame iframe {
@@ -226,51 +134,17 @@
     }
 
     .player-side {
-      flex: 1 1 260px;
-      min-width: 0;
+      padding: 1rem 1.1rem 1.05rem;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      gap: 0.75rem;
+      gap: 0.8rem;
     }
-
-    .manual-yt {
-      margin-top: 0.15rem;
-      font-size: 0.82rem;
-      color: var(--text-secondary);
-    }
-
-    .manual-yt summary {
-      cursor: pointer;
-      width: fit-content;
-      user-select: none;
-    }
-
-    .manual-yt summary:hover { color: var(--text); }
-
-    .yt-form {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin: 0.6rem 0 0.4rem;
-      padding: 0;
-      background: none;
-      border: none;
-    }
-
-    .yt-search-link {
-      display: inline-block;
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-      text-decoration: none;
-    }
-
-    .yt-search-link:hover { color: var(--text); }
 
     .player-message {
       margin: 0;
       font-size: 0.82rem;
       color: var(--text-secondary);
+      line-height: 1.4;
     }
 
     .player-message.is-error { color: #fca5a5; }
@@ -278,12 +152,12 @@
     .player-controls {
       display: flex;
       align-items: center;
-      gap: 0.65rem;
+      gap: 0.7rem;
     }
 
     .icon-btn {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       flex-shrink: 0;
       display: inline-flex;
       align-items: center;
@@ -293,6 +167,7 @@
       background: var(--accent);
       color: #ffffff;
       cursor: pointer;
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.28);
       transition: background 0.15s, transform 0.1s;
     }
 
@@ -303,80 +178,297 @@
     .ghost-btn:disabled {
       opacity: 0.4;
       cursor: not-allowed;
+      box-shadow: none;
     }
 
     .time {
-      min-width: 2.6rem;
-      font-size: 0.8rem;
+      min-width: 2.4rem;
+      font-size: 0.78rem;
       color: var(--text-secondary);
       text-align: center;
       font-variant-numeric: tabular-nums;
     }
 
     input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
       flex: 1 1 auto;
       min-width: 0;
+      height: 5px;
       padding: 0;
       border: none;
-      background: transparent;
-      accent-color: var(--accent);
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        var(--accent) var(--progress, 0%),
+        rgba(255, 255, 255, 0.16) var(--progress, 0%)
+      );
       cursor: pointer;
     }
 
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s;
+    }
+
+    input[type="range"]:hover:not(:disabled)::-webkit-slider-thumb {
+      transform: scale(1.18);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+    }
+
     input[type="range"]:focus { box-shadow: none; }
-    input[type="range"]:disabled { cursor: not-allowed; opacity: 0.5; }
+    input[type="range"]:disabled { cursor: not-allowed; opacity: 0.45; }
+
+    .player-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-top: 0.7rem;
+      border-top: 1px solid var(--border);
+    }
 
     .sync-controls {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      font-size: 0.8rem;
+      gap: 0.4rem;
+      font-size: 0.78rem;
       color: var(--text-secondary);
     }
 
     .ghost-btn {
-      padding: 0.3rem 0.6rem;
+      padding: 0.25rem 0.5rem;
       border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      background: transparent;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.03);
       color: var(--text);
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
     }
 
-    .ghost-btn:hover:not(:disabled) { border-color: var(--accent); }
+    .ghost-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
 
     .offset-value {
-      min-width: 3rem;
+      min-width: 2.75rem;
       text-align: center;
       font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .manual-yt {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .manual-yt summary {
+      cursor: pointer;
+      width: fit-content;
+      user-select: none;
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .manual-yt summary::-webkit-details-marker { display: none; }
+    .manual-yt summary::before {
+      content: "▸";
+      font-size: 0.7rem;
+      transition: transform 0.15s;
+    }
+    .manual-yt[open] summary::before { transform: rotate(90deg); }
+    .manual-yt summary:hover { color: var(--text); }
+
+    .yt-form {
+      display: flex;
+      gap: 0.45rem;
+      margin: 0.6rem 0 0.45rem;
+      padding: 0;
+      background: none;
+      border: none;
+    }
+
+    .yt-form input {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.84rem;
+    }
+
+    .yt-form button[type="submit"] {
+      padding: 0.55rem 0.9rem;
+      font-size: 0.84rem;
+    }
+
+    .yt-search-link {
+      display: inline-block;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+
+    .yt-search-link:hover { color: var(--text); }
+
+    .results-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0.85rem;
+    }
+
+    .results-heading {
+      margin: 0 0 0.6rem 0.35rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .results {
+      list-style: none;
+      margin: 0;
+      padding: 0 0.2rem 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      max-height: 36vh;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #27272a transparent;
+    }
+
+    .result-btn {
+      width: 100%;
+      text-align: left;
+      padding: 0.7rem 0.85rem;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .result-btn:hover {
+      border-color: var(--border);
+      background: var(--surface-elevated);
+    }
+
+    .result-btn.active {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.16), var(--surface-elevated));
+    }
+
+    .result-track {
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-meta {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: block;
+      margin-top: 0.18rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lyrics-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.75rem 2rem;
+      min-height: 520px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+    }
+
+    .song-header {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      padding-bottom: 1.25rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .album-cover {
+      width: 84px;
+      height: 84px;
+      border-radius: 12px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    }
+
+    .lyrics-panel h2 {
+      margin: 0 0 0.3rem;
+      font-size: 1.45rem;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .lyrics-meta {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin: 0;
     }
 
     .lyrics {
       position: relative;
       white-space: pre-wrap;
-      font-size: 1.02rem;
-      line-height: 1.8;
+      font-size: 1.15rem;
+      line-height: 1.85;
       color: #e4e4e7;
     }
 
     .lyrics.is-synced {
-      max-height: 55vh;
+      height: 60vh;
+      min-height: 380px;
       overflow-y: auto;
-      padding-right: 0.25rem;
+      padding: 1.5rem 0.5rem 3.5rem 0;
       scrollbar-width: thin;
       scrollbar-color: #27272a transparent;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 7%, #000 88%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 7%, #000 88%, transparent 100%);
     }
 
     .lyric-line {
       display: block;
-      padding: 0.1rem 0.6rem;
-      border-radius: 8px;
+      padding: 0.22rem 0.85rem;
+      margin-bottom: 0.12rem;
+      border-radius: 10px;
       cursor: pointer;
-      transition: color 0.25s, background 0.25s;
+      transition: color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
     }
 
-    .lyric-line.is-gap { color: #52525b; }
+    .lyric-line.is-gap { color: #3f3f46; }
     .lyrics.has-player .lyric-line { color: #71717a; }
     .lyrics.has-player .lyric-line:hover { color: #d4d4d8; }
 
@@ -384,17 +476,22 @@
       color: #ffffff;
       font-weight: 600;
       background: var(--accent-soft);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    @media (max-width: 900px) {
+      body { padding: 1.15rem 1rem 2.5rem; }
+      .layout { grid-template-columns: 1fr; }
+      .results { max-height: 210px; }
+      .lyrics-panel { padding: 1.25rem; min-height: 340px; }
+      .lyrics { font-size: 1.05rem; }
+      .lyrics.is-synced { height: 52vh; min-height: 300px; }
     }
 
     @media (max-width: 520px) {
-      .song-header {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-      .album-cover {
-        width: 96px;
-        height: 96px;
-      }
+      .song-header { gap: 0.9rem; }
+      .album-cover { width: 64px; height: 64px; }
+      .lyrics-panel h2 { font-size: 1.2rem; }
     }
   </style>
 </head>
@@ -409,18 +506,7 @@
     <p id="status" class="status" role="status" aria-live="polite"></p>
 
     <div id="layout" class="layout">
-      <section class="results-section" aria-label="Resultados de búsqueda">
-        <ul id="results" class="results"></ul>
-      </section>
-
-      <article class="lyrics-panel" aria-label="Letra">
-        <div class="song-header">
-          <img id="album-cover" class="album-cover" alt="Portada del álbum" hidden />
-          <div>
-            <h2 id="song-title">Selecciona una canción</h2>
-            <p id="song-meta" class="lyrics-meta"></p>
-          </div>
-        </div>
+      <aside class="sidebar">
         <section class="player-card" aria-label="Reproductor">
           <div id="player-frame" class="player-frame" hidden>
             <div id="yt-player"></div>
@@ -436,23 +522,40 @@
               <span id="total-time" class="time">0:00</span>
             </div>
 
-            <div class="sync-controls">
-              <span>Sincronización</span>
-              <button id="offset-minus" class="ghost-btn" type="button" title="Retrasar letra 0.5s" disabled>−0.5s</button>
-              <span id="offset-value" class="offset-value">0.0s</span>
-              <button id="offset-plus" class="ghost-btn" type="button" title="Adelantar letra 0.5s" disabled>+0.5s</button>
+            <div class="player-footer">
+              <div class="sync-controls">
+                <span>Sync</span>
+                <button id="offset-minus" class="ghost-btn" type="button" title="Retrasar letra 0.5s" disabled>−0.5s</button>
+                <span id="offset-value" class="offset-value">0.0s</span>
+                <button id="offset-plus" class="ghost-btn" type="button" title="Adelantar letra 0.5s" disabled>+0.5s</button>
+              </div>
             </div>
 
             <details class="manual-yt">
-              <summary>¿Otro video? Pegar enlace de YouTube</summary>
+              <summary>Cambiar video manualmente</summary>
               <form id="yt-form" class="yt-form" aria-label="Cargar video de YouTube">
-                <input id="yt-url" type="text" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=..." />
+                <input id="yt-url" type="text" inputmode="url" autocomplete="off" placeholder="Pega enlace de YouTube..." />
                 <button type="submit">Cargar</button>
               </form>
               <a id="yt-search-link" class="yt-search-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer">Buscar esta canción en YouTube ↗</a>
             </details>
           </div>
         </section>
+
+        <section class="results-section" aria-label="Resultados de búsqueda">
+          <p class="results-heading">Resultados</p>
+          <ul id="results" class="results"></ul>
+        </section>
+      </aside>
+
+      <article class="lyrics-panel" aria-label="Letra">
+        <div class="song-header">
+          <img id="album-cover" class="album-cover" alt="Portada del álbum" hidden />
+          <div>
+            <h2 id="song-title">Selecciona una canción</h2>
+            <p id="song-meta" class="lyrics-meta"></p>
+          </div>
+        </div>
 
         <div id="lyrics" class="lyrics"></div>
       </article>
@@ -872,6 +975,7 @@
       totalTimeEl.textContent = "0:00";
       seekBar.value = 0;
       seekBar.max = 0;
+      updateSeekProgress(0, 0);
 
       const artist = (track.artistName || "").trim();
       const name = (track.trackName || track.name || "").trim();
@@ -1126,6 +1230,11 @@
       setPlayerMessage(messages[event.data] || "No se pudo reproducir el video.", true);
     }
 
+    function updateSeekProgress(current, duration) {
+      const percent = duration > 0 ? Math.min(100, Math.max(0, (current / duration) * 100)) : 0;
+      seekBar.style.setProperty("--progress", `${percent}%`);
+    }
+
     function tick() {
       if (!playerReady) return;
 
@@ -1140,6 +1249,7 @@
       if (!isSeeking) {
         seekBar.value = current;
         currentTimeEl.textContent = formatDuration(current);
+        updateSeekProgress(current, duration);
       }
 
       updateActiveLine();
@@ -1183,7 +1293,9 @@
 
     seekBar.addEventListener("input", () => {
       isSeeking = true;
-      currentTimeEl.textContent = formatDuration(Number(seekBar.value));
+      const val = Number(seekBar.value);
+      currentTimeEl.textContent = formatDuration(val);
+      updateSeekProgress(val, Number(seekBar.max));
     });
 
     seekBar.addEventListener("change", () => {
