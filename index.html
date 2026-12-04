@@ -217,6 +217,16 @@
       border-color: var(--border-strong);
     }
 
+    .icon-btn.compact {
+      width: 34px;
+      height: 34px;
+    }
+
+    .icon-btn.secondary.compact {
+      width: 28px;
+      height: 28px;
+    }
+
     .icon-btn:disabled,
     .ghost-btn:disabled {
       opacity: 0.4;
@@ -476,6 +486,27 @@
       box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
     }
 
+    .song-info {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .song-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .compact-controls {
+      display: none;
+      align-items: center;
+      gap: 0.4rem;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
     .lyrics-panel h2 {
       margin: 0 0 0.3rem;
       font-size: 1.45rem;
@@ -533,6 +564,7 @@
       body { padding: 1rem 0.85rem 1rem; }
       .layout { grid-template-columns: 1fr; }
       .results { max-height: 210px; }
+      .compact-controls { display: inline-flex; }
       .lyrics-panel {
         padding: 1.25rem;
         height: calc(100dvh - 1.5rem);
@@ -544,7 +576,28 @@
     @media (max-width: 520px) {
       .song-header { gap: 0.9rem; }
       .album-cover { width: 64px; height: 64px; }
-      .lyrics-panel h2 { font-size: 1.2rem; }
+      .song-info {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .song-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .compact-controls {
+      display: none;
+      align-items: center;
+      gap: 0.4rem;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    .lyrics-panel h2 { font-size: 1.2rem; }
     }
   </style>
 </head>
@@ -616,9 +669,16 @@
       <article id="lyrics-panel" class="lyrics-panel" aria-label="Letra">
         <div class="song-header">
           <img id="album-cover" class="album-cover" alt="Portada del álbum" hidden />
-          <div>
+          <div class="song-info">
             <h2 id="song-title">Selecciona una canción</h2>
-            <p id="song-meta" class="lyrics-meta"></p>
+            <div class="song-meta-row">
+              <p id="song-meta" class="lyrics-meta"></p>
+              <div id="compact-controls" class="compact-controls" aria-label="Controles rápidos de playlist" hidden>
+                <button id="compact-prev-btn" class="icon-btn secondary compact" type="button" aria-label="Canción anterior" title="Anterior" disabled></button>
+                <button id="compact-play-btn" class="icon-btn compact" type="button" aria-label="Reproducir" disabled></button>
+                <button id="compact-next-btn" class="icon-btn secondary compact" type="button" aria-label="Siguiente canción" title="Siguiente" disabled></button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -652,6 +712,10 @@
     const prevBtn = document.getElementById("prev-btn");
     const playBtn = document.getElementById("play-btn");
     const nextBtn = document.getElementById("next-btn");
+    const compactControlsEl = document.getElementById("compact-controls");
+    const compactPrevBtn = document.getElementById("compact-prev-btn");
+    const compactPlayBtn = document.getElementById("compact-play-btn");
+    const compactNextBtn = document.getElementById("compact-next-btn");
     const seekBar = document.getElementById("seek-bar");
     const currentTimeEl = document.getElementById("current-time");
     const totalTimeEl = document.getElementById("total-time");
@@ -695,6 +759,9 @@
     playBtn.innerHTML = PLAY_ICON;
     prevBtn.innerHTML = PREV_ICON;
     nextBtn.innerHTML = NEXT_ICON;
+    compactPlayBtn.innerHTML = PLAY_ICON;
+    compactPrevBtn.innerHTML = PREV_ICON;
+    compactNextBtn.innerHTML = NEXT_ICON;
 
     let activeController = null;
     let coverRequestId = 0;
@@ -847,10 +914,17 @@
 
     function updatePlaylistNavButtons() {
       const active = playlistItems.length > 0;
+      const prevDisabled = !active || playlistIndex <= 0;
+      const nextDisabled = !active || playlistIndex >= playlistItems.length - 1;
+
       prevBtn.hidden = !active;
       nextBtn.hidden = !active;
-      prevBtn.disabled = !active || playlistIndex <= 0;
-      nextBtn.disabled = !active || playlistIndex >= playlistItems.length - 1;
+      prevBtn.disabled = prevDisabled;
+      nextBtn.disabled = nextDisabled;
+
+      compactControlsEl.hidden = !active;
+      compactPrevBtn.disabled = prevDisabled;
+      compactNextBtn.disabled = nextDisabled;
     }
 
     function renderResults(tracks, { autoplayFirst = false } = {}) {
@@ -1201,6 +1275,7 @@
 
     function setControlsEnabled(enabled) {
       playBtn.disabled = !enabled;
+      compactPlayBtn.disabled = !enabled;
       seekBar.disabled = !enabled;
       offsetMinusBtn.disabled = !enabled;
       offsetPlusBtn.disabled = !enabled;
@@ -1347,8 +1422,12 @@
 
     function handlePlayerStateChange(event) {
       const playing = event.data === YT.PlayerState.PLAYING;
-      playBtn.innerHTML = playing ? PAUSE_ICON : PLAY_ICON;
-      playBtn.setAttribute("aria-label", playing ? "Pausar" : "Reproducir");
+      const icon = playing ? PAUSE_ICON : PLAY_ICON;
+      const label = playing ? "Pausar" : "Reproducir";
+      playBtn.innerHTML = icon;
+      playBtn.setAttribute("aria-label", label);
+      compactPlayBtn.innerHTML = icon;
+      compactPlayBtn.setAttribute("aria-label", label);
 
       if (
         (playing || event.data === YT.PlayerState.CUED) &&
@@ -1477,19 +1556,34 @@
       loadVideo(videoId, { autoplay: true });
     });
 
-    prevBtn.addEventListener("click", () => {
+    function togglePlayPause() {
+      if (!playerReady) return;
+      if (player.getPlayerState() === YT.PlayerState.PLAYING) {
+        player.pauseVideo();
+      } else {
+        player.playVideo();
+      }
+    }
+
+    function goPrevTrack() {
       if (playlistIndex > 0) {
         consecutivePlaylistErrors = 0;
         playPlaylistIndex(playlistIndex - 1, { autoplay: true });
       }
-    });
+    }
 
-    nextBtn.addEventListener("click", () => {
+    function goNextTrack() {
       if (playlistIndex + 1 < playlistItems.length) {
         consecutivePlaylistErrors = 0;
         playPlaylistIndex(playlistIndex + 1, { autoplay: true });
       }
-    });
+    }
+
+    prevBtn.addEventListener("click", goPrevTrack);
+    nextBtn.addEventListener("click", goNextTrack);
+    compactPrevBtn.addEventListener("click", goPrevTrack);
+    compactNextBtn.addEventListener("click", goNextTrack);
+    compactPlayBtn.addEventListener("click", togglePlayPause);
 
     // ---------- YouTube playlist ----------
 
@@ -1897,14 +1991,7 @@
       loadYouTubePlaylist(playlistId);
     });
 
-    playBtn.addEventListener("click", () => {
-      if (!playerReady) return;
-      if (player.getPlayerState() === YT.PlayerState.PLAYING) {
-        player.pauseVideo();
-      } else {
-        player.playVideo();
-      }
-    });
+    playBtn.addEventListener("click", togglePlayPause);
 
     seekBar.addEventListener("input", () => {
       isSeeking = true;
