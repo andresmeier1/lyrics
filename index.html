@@ -1263,6 +1263,8 @@
       expectedVideoId = videoId;
       awaitingTrackStart = true;
       resetLyricsPosition();
+      playerFrameEl.hidden = false;
+      lyricsEl.classList.add("has-player");
       setPlayerMessage("Cargando reproductor...");
 
       try {
@@ -1274,8 +1276,6 @@
 
       syncOffset = 0;
       updateOffsetLabel();
-      playerFrameEl.hidden = false;
-      lyricsEl.classList.add("has-player");
 
       if (player && playerReady) {
         if (autoplay) {
@@ -1776,6 +1776,7 @@
       });
 
       playPlaylistIndex(0, { autoplay: true });
+      requestAnimationFrame(() => scrollToLyricsOnCompactView());
     }
 
     async function loadYouTubePlaylist(playlistId) {
